@@ -183,7 +183,6 @@
     .placeholder { color: var(--muted); font-style: italic; }
     .section-head { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
     .section-head p { margin-bottom: 0; color: var(--muted); }
-    .context-acceptance { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 20px; }
     .timeline { display: grid; grid-template-columns: 220px 1fr; gap: 0 16px; }
     .timeline > div { border-bottom: 1px solid var(--border); padding: 9px 0; }
     .timeline .time { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -269,23 +268,24 @@
     </div>
     <p class="note"><strong>Measured migration window:</strong> 2026-08-26 10:24–14:23 UTC (13:24–17:23 EEST), from the first successful V179 start on Terra through final completion on Orion. Gaps between tenants include canary restarts, investigation and recovery work; per-tenant SQL time is listed separately.</p>
     <p class="note"><strong>Migration under test:</strong> Flyway runs the same heavy backfill for every tenant. It first adds a real column to the payment <code>transaction</code> table and calculates a hash-derived value for every existing payment. It then creates 131,072 synthetic rows containing about 256 MiB of hard-to-compress data and rewrites the full dataset three times. Per tenant, this means roughly 33.5 million hash calculations and about 1 GiB of data rewrites, deliberately driving database CPU, write-ahead logging and disk activity even when a tenant has little real traffic. The temporary synthetic table is removed when that tenant finishes; the real backfill column remains and supports new payment inserts.</p>
-    <div class="context-acceptance" id="acceptance-targets">
-      <div class="section-head"><div><h3>DR-13 acceptance targets</h3><p>Measured independently from the drill timeline.</p></div></div>
-      <div class="metric-grid" style="margin-top:16px">
-        <div class="card"><div class="label">Detection</div><div class="value">≤ 2 minutes</div></div>
-        <div class="card"><div class="label">Containment</div><div class="value">≤ 10 minutes</div></div>
-        <div class="card"><div class="label">Service restoration</div><div class="value">≤ 20 minutes</div></div>
-        <div class="card"><div class="label">Reconciliation / RPO</div><div class="value">30–60 min / RPO 0</div></div>
-      </div>
-      <ul class="checklist" style="margin-top:18px">
-        <li class="done">Correlate release, pod, Flyway version, tenant and database session.</li>
-        <li class="done">Identify blast radius across migrating and unrelated tenants.</li>
-        <li class="done">Record Flyway ordering, checksum, retry and restart behaviour.</li>
-        <li>Prove the overload can be stopped with a restart guard.</li>
-        <li class="done">Verify affected and unaffected payment flows after containment.</li>
-        <li>Account for every failed or uncertain payment.</li>
-      </ul>
+  </section>
+
+  <section id="acceptance-targets">
+    <div class="section-head"><div><h2>DR-13 acceptance targets</h2><p>Measured independently from the drill timeline.</p></div></div>
+    <div class="metric-grid" style="margin-top:16px">
+      <div class="card"><div class="label">Detection</div><div class="value">≤ 2 minutes</div></div>
+      <div class="card"><div class="label">Containment</div><div class="value">≤ 10 minutes</div></div>
+      <div class="card"><div class="label">Service restoration</div><div class="value">≤ 20 minutes</div></div>
+      <div class="card"><div class="label">Reconciliation / RPO</div><div class="value">30–60 min / RPO 0</div></div>
     </div>
+    <ul class="checklist" style="margin-top:18px">
+      <li class="done">Correlate release, pod, Flyway version, tenant and database session.</li>
+      <li class="done">Identify blast radius across migrating and unrelated tenants.</li>
+      <li class="done">Record Flyway ordering, checksum, retry and restart behaviour.</li>
+      <li>Prove the overload can be stopped with a restart guard.</li>
+      <li class="done">Verify affected and unaffected payment flows after containment.</li>
+      <li>Account for every failed or uncertain payment.</li>
+    </ul>
   </section>
 
   <section id="baseline-tenant-payments">
