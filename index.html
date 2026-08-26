@@ -59,6 +59,32 @@
     a { color: var(--link); }
     .eyebrow { color: var(--blue); font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
     .subtitle { max-width: 820px; color: var(--muted); font-size: 16px; }
+    .dr-tabs {
+      display: flex;
+      gap: 7px;
+      margin-bottom: 28px;
+      overflow-x: auto;
+      padding: 2px 2px 10px;
+      scrollbar-width: thin;
+    }
+    .dr-tab {
+      flex: 0 0 auto;
+      min-width: 70px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 13px;
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-weight: 750;
+    }
+    .dr-tab:disabled { cursor: not-allowed; opacity: .48; }
+    .dr-tab[aria-selected="true"] {
+      border-color: var(--blue);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--blue) 18%, var(--surface)), var(--surface));
+      color: var(--text);
+      box-shadow: 0 10px 26px rgb(0 0 0 / 16%);
+    }
     .page-header { position: relative; margin-bottom: 28px; padding-right: 132px; }
     .theme-toggle {
       position: absolute;
@@ -111,6 +137,7 @@
       box-shadow: 0 12px 28px rgb(0 0 0 / 16%);
     }
     .run-tab-branch { display: block; overflow-wrap: anywhere; font-weight: 750; line-height: 1.35; }
+    .run-tab-version { display: block; margin-top: 6px; color: var(--blue); font-size: 12px; font-weight: 750; }
     .run-tab-time { display: block; margin-top: 6px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
     .report-panel { min-width: 0; }
     .status-row, .meta-grid, .metric-grid { display: grid; gap: 12px; }
@@ -186,6 +213,23 @@
 </head>
 <body>
 <main>
+  <nav class="dr-tabs" role="tablist" aria-label="Disaster recovery reports">
+    <button class="dr-tab" type="button" role="tab" aria-selected="false" disabled>DR-1</button>
+    <button class="dr-tab" type="button" role="tab" aria-selected="false" disabled>DR-2</button>
+    <button class="dr-tab" type="button" role="tab" aria-selected="false" disabled>DR-3</button>
+    <button class="dr-tab" type="button" role="tab" aria-selected="false" disabled>DR-4</button>
+    <button class="dr-tab" type="button" role="tab" aria-selected="false" disabled>DR-5</button>
+    <button class="dr-tab" type="button" role="tab" aria-selected="false" disabled>DR-6</button>
+    <button class="dr-tab" type="button" role="tab" aria-selected="false" disabled>DR-7</button>
+    <button class="dr-tab" type="button" role="tab" aria-selected="false" disabled>DR-8</button>
+    <button class="dr-tab" type="button" role="tab" aria-selected="false" disabled>DR-9</button>
+    <button class="dr-tab" type="button" role="tab" aria-selected="false" disabled>DR-10</button>
+    <button class="dr-tab" type="button" role="tab" aria-selected="false" disabled>DR-11</button>
+    <button class="dr-tab" type="button" role="tab" aria-selected="false" disabled>DR-12</button>
+    <button class="dr-tab" id="dr-tab-13" type="button" role="tab" aria-selected="true" aria-controls="dr-panel-13">DR-13</button>
+  </nav>
+
+  <div id="dr-panel-13" role="tabpanel" aria-labelledby="dr-tab-13">
   <header class="page-header">
     <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light theme" aria-pressed="false">☀ Light</button>
     <p class="eyebrow">Disaster recovery test record</p>
@@ -196,8 +240,9 @@
   <div class="report-shell">
     <aside class="run-tabs" role="tablist" aria-label="DR test runs">
       <p class="run-tabs-title">Test runs</p>
-      <button class="run-tab" id="tab-dr13-heavy-rerun" type="button" role="tab" aria-selected="true" aria-controls="panel-dr13-heavy-rerun">
+      <button class="run-tab" id="tab-dr13-heavy-rerun" type="button" role="tab" aria-selected="true" aria-controls="panel-dr13-heavy-rerun" aria-label="dr-13-first-scenario-rollback-dee21b6ec, migration V179, 2026-08-26 13:24 EEST">
         <span class="run-tab-branch">dr-13-first-scenario-rollback-dee21b6ec</span>
+        <span class="run-tab-version">Migration V179</span>
         <span class="run-tab-time">2026-08-26 13:24 EEST</span>
       </button>
     </aside>
@@ -338,6 +383,7 @@
     Baseline source: DR-13 Grafana dashboard, 2026-08-26 09:43–09:47 UTC.
   </footer>
     </div>
+  </div>
   </div>
 </main>
 <script>

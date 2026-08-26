@@ -1,0 +1,4 @@
+interface:
+  display_name: "DR Report Updater"
+  short_description: "Update DR scenario tabs and report runs"
+  default_prompt: "Use $dr-report-updater to add the latest DR scenario run to the report."
