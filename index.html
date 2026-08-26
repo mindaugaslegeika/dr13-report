@@ -189,6 +189,7 @@
     .checklist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; padding: 0; list-style: none; }
     .checklist li { position: relative; padding-left: 24px; color: var(--check-text); }
     .checklist li::before { content: "□"; position: absolute; left: 0; color: var(--yellow); font-size: 17px; }
+    .checklist li.done::before { content: "✓"; color: var(--green); font-weight: 800; }
     .insights-list { margin: 14px 0 0; padding-left: 22px; color: var(--text); }
     .insights-list li { margin: 9px 0; padding-left: 5px; }
     .insights-list li::marker { color: var(--blue); }
@@ -240,8 +241,8 @@
   <div class="report-shell">
     <aside class="run-tabs" role="tablist" aria-label="DR test runs">
       <p class="run-tabs-title">Test runs</p>
-      <button class="run-tab" id="tab-dr13-heavy-rerun" type="button" role="tab" aria-selected="true" aria-controls="panel-dr13-heavy-rerun" aria-label="dr-13-heavy-backfill-scenario, migration V179, 2026-08-26 13:24 EEST">
-        <span class="run-tab-branch">dr-13-heavy-backfill-scenario</span>
+      <button class="run-tab" id="tab-dr13-heavy-rerun" type="button" role="tab" aria-selected="true" aria-controls="panel-dr13-heavy-rerun" aria-label="dr-13-heavy-backfill-fix, migration V179, 2026-08-26 13:24 EEST">
+        <span class="run-tab-branch">dr-13-heavy-backfill-fix</span>
         <span class="run-tab-version">Migration V179</span>
         <span class="run-tab-time">2026-08-26 13:24 EEST</span>
       </button>
@@ -251,20 +252,21 @@
   <div class="status-row" aria-label="Test status">
     <div class="card"><div class="label">Environment</div><div class="value">DR only</div></div>
     <div class="card"><div class="label">Baseline</div><div class="value good">Captured</div></div>
-    <div class="card"><div class="label">Migration evidence</div><div class="value pending">Running</div></div>
-    <div class="card"><div class="label">Recovery evidence</div><div class="value pending">Pending</div></div>
+    <div class="card"><div class="label">Migration evidence</div><div class="value good">Completed</div></div>
+    <div class="card"><div class="label">Recovery evidence</div><div class="value good">Captured</div></div>
   </div>
 
   <section id="test-context">
     <div class="section-head">
       <div><h2>Test context</h2><p>Fixed reference information for this run.</p></div>
-      <span class="pill">Pre-migration</span>
+      <span class="pill">Completed</span>
     </div>
     <div class="meta-grid" style="margin-top:16px">
       <div class="card"><div class="label">GCP project</div><div class="value">dev-pgw-wi5tx4</div></div>
       <div class="card"><div class="label">GKE cluster</div><div class="value">pgw-dev-r2608020726-platform</div></div>
       <div class="card"><div class="label">Baseline window</div><div class="value">2026-08-26 12:43–12:47 EEST</div></div>
     </div>
+    <p class="note"><strong>Measured migration window:</strong> 2026-08-26 10:24–14:23 UTC (13:24–17:23 EEST), from the first successful V179 start on Terra through final completion on Orion. Gaps between tenants include canary restarts, investigation and recovery work; per-tenant SQL time is listed separately.</p>
     <p class="note"><strong>Migration under test:</strong> Flyway runs the same heavy backfill for every tenant. It first adds a real column to the payment <code>transaction</code> table and calculates a hash-derived value for every existing payment. It then creates 131,072 synthetic rows containing about 256 MiB of hard-to-compress data and rewrites the full dataset three times. Per tenant, this means roughly 33.5 million hash calculations and about 1 GiB of data rewrites, deliberately driving database CPU, write-ahead logging and disk activity even when a tenant has little real traffic. The temporary synthetic table is removed when that tenant finishes; the real backfill column remains and supports new payment inserts.</p>
   </section>
 
@@ -312,23 +314,68 @@
 
   <section id="migration-results">
     <div class="section-head">
-      <div><h2>During migration — results</h2><p>To be populated from the DR-13 dashboard, Flyway logs, Kubernetes and PostgreSQL evidence.</p></div>
-      <span class="pill" style="color:var(--yellow);border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 10%,transparent)">Migration running</span>
+      <div><h2>During migration — results</h2><p>Full V179 observation window from Grafana, Flyway logs, Kubernetes and PostgreSQL evidence.</p></div>
+      <span class="pill">Migration completed</span>
     </div>
     <div class="table-wrap" style="margin-top:16px">
       <table>
         <thead><tr><th>Metric</th><th>Baseline</th><th>During migration</th><th>Delta / impact</th><th>Evidence</th></tr></thead>
         <tbody>
-          <tr><td>Cloud SQL CPU</td><td>49.7% mean / 51.8% peak</td><td class="placeholder">Pending</td><td class="placeholder">Pending</td><td class="placeholder">Grafana range</td></tr>
-          <tr><td>Disk writes</td><td>386 mean / 398 peak ops/s</td><td class="placeholder">Pending</td><td class="placeholder">Pending</td><td class="placeholder">Grafana range</td></tr>
-          <tr><td>Disk reads</td><td>14.5 mean / 19.4 peak ops/s</td><td class="placeholder">Pending</td><td class="placeholder">Pending</td><td class="placeholder">Grafana range</td></tr>
-          <tr><td>Payment RPS</td><td>~1 outbound RPS per tenant</td><td class="placeholder">Pending</td><td class="placeholder">Pending</td><td class="placeholder">By tenant</td></tr>
-          <tr><td>API P99</td><td>~99 ms per tenant</td><td class="placeholder">Pending</td><td class="placeholder">Pending</td><td class="placeholder">By tenant</td></tr>
-          <tr><td>Payment failures</td><td>0 new failures</td><td class="placeholder">Pending</td><td class="placeholder">Pending</td><td class="placeholder">By tenant</td></tr>
-          <tr><td>Kafka lag / errors</td><td>0 / 0</td><td class="placeholder">Pending</td><td class="placeholder">Pending</td><td class="placeholder">Grafana range</td></tr>
-          <tr><td>DB-pool pending threads</td><td>0</td><td class="placeholder">Pending</td><td class="placeholder">Pending</td><td class="placeholder">Grafana range</td></tr>
-          <tr><td>Replica health / restarts</td><td>Healthy</td><td class="placeholder">Pending</td><td class="placeholder">Pending</td><td class="placeholder">Argo CD / GKE</td></tr>
-          <tr><td>DB session, lock or wait source</td><td>None migration-related</td><td class="placeholder">Pending</td><td class="placeholder">Pending</td><td class="placeholder">pg_stat_activity / pg_locks</td></tr>
+          <tr><td>Cloud SQL CPU</td><td>49.7% mean / 51.8% peak</td><td>89.5% mean / 100% peak</td><td>+39.8 pp mean; CPU saturated</td><td>Grafana, 2m mean</td></tr>
+          <tr><td>Cloud SQL disk utilization</td><td>25.10% mean / 25.11% peak</td><td>30.64% mean / 36.33% peak</td><td>+5.54 pp mean / +11.22 pp peak</td><td>Grafana, 2m mean</td></tr>
+          <tr><td>Disk writes</td><td>386 mean / 398 peak ops/s</td><td>299.6 mean / 563.2 peak ops/s</td><td>Peak +165.2 ops/s; full-window mean diluted by retry gaps</td><td>Grafana, 2m rate</td></tr>
+          <tr><td>Disk reads</td><td>14.5 mean / 19.4 peak ops/s</td><td>217.3 mean / 2,264.4 peak ops/s</td><td>~15× mean / ~117× peak</td><td>Grafana, 2m rate</td></tr>
+          <tr><td>Payment RPS</td><td>~1 outbound RPS per tenant</td><td>0.995–1.000 mean per tenant; 2.095 peak</td><td>Queued throughput was recovered in bursts after lock waits</td><td>Grafana, by tenant</td></tr>
+          <tr><td>Outbound API P99</td><td>~99 ms per tenant</td><td>2.91–28.75 s tenant means; 60 s peak</td><td>Severe queuing and timeout exposure</td><td>Grafana, by tenant</td></tr>
+          <tr><td>PACS008 → PACS002 P99</td><td>195 ms mean / 196 ms peak</td><td>4.58 s mean / 5 s peak</td><td>~23× mean latency</td><td>Grafana, 2m P99</td></tr>
+          <tr><td>Responses below 200 ms</td><td>99.86% mean</td><td>13.11% mean</td><td>−86.75 percentage points</td><td>Grafana, 2m rate</td></tr>
+          <tr><td>Payment failures</td><td>0 new failures</td><td>~8,019 failed API attempts</td><td>Failures occurred on every tenant; Nova was most affected</td><td>Grafana counter increase</td></tr>
+          <tr><td>Kafka lag / listener errors</td><td>0 / 0</td><td>1,852 peak lag / 0.79 errors/s peak</td><td>Back-pressure propagated beyond SQL</td><td>Grafana range</td></tr>
+          <tr><td>DB-pool pending threads</td><td>0</td><td>21.8 mean / 61 peak</td><td>Connection demand queued behind database work</td><td>Grafana range</td></tr>
+          <tr><td>Replica health / restarts</td><td>Healthy</td><td>Old replicas stayed ready; the migration canary was temporarily unready and restarted during remediation</td><td>Healthy replicas could not remove shared-database impact</td><td>Argo CD / GKE</td></tr>
+          <tr><td>DB session, lock or wait source</td><td>None migration-related</td><td>V179 session plus transaction-table ACCESS EXCLUSIVE lock per active tenant</td><td>Tenant-local lock; shared CPU, I/O and pools caused cross-tenant impact</td><td>Flyway / pg_stat_activity</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">The four-hour summary intentionally includes retry and investigation gaps. It describes the user-visible drill as executed. Per-tenant Flyway time below isolates the heavy SQL work.</p>
+  </section>
+
+  <section id="migration-tenant-results">
+    <div class="section-head"><div><h2>During migration — payment impact by tenant</h2><p>Outbound API results over the complete V179 observation window. Counts are rounded Prometheus counter increases.</p></div></div>
+    <div class="table-wrap" style="margin-top:16px">
+      <table>
+        <thead><tr><th>Tenant</th><th>RPS mean</th><th>RPS peak</th><th>API P99 mean</th><th>API P99 peak</th><th>Attempts</th><th>Successful</th><th>Failed</th><th>V179 SQL time</th></tr></thead>
+        <tbody>
+          <tr><td>Terra</td><td>0.999</td><td>1.781</td><td>2.91 s</td><td>60 s</td><td>14,390</td><td>14,383</td><td>7</td><td>1m 46s</td></tr>
+          <tr><td>Vega</td><td>0.999</td><td>1.924</td><td>6.90 s</td><td>60 s</td><td>14,391</td><td>13,857</td><td>534</td><td>3m 40s</td></tr>
+          <tr><td>Luna</td><td>0.997</td><td>1.886</td><td>7.12 s</td><td>60 s</td><td>14,388</td><td>13,867</td><td>521</td><td>2m 36s</td></tr>
+          <tr><td>Juno</td><td>1.000</td><td>1.895</td><td>3.82 s</td><td>60 s</td><td>14,390</td><td>14,307</td><td>83</td><td>3m 03s</td></tr>
+          <tr><td>Nova</td><td>0.997</td><td>2.095</td><td>28.75 s</td><td>60 s</td><td>14,384</td><td>8,891</td><td>5,493</td><td>14m 59s</td></tr>
+          <tr><td>Mars</td><td>0.998</td><td>1.848</td><td>6.94 s</td><td>60 s</td><td>14,389</td><td>13,366</td><td>1,023</td><td>18m 22s</td></tr>
+          <tr><td>Orion</td><td>0.995</td><td>1.848</td><td>4.28 s</td><td>60 s</td><td>14,391</td><td>14,033</td><td>358</td><td>7m 16s</td></tr>
+          <tr><td><strong>Total</strong></td><td>~6.99 combined</td><td>—</td><td>—</td><td>60 s</td><td><strong>100,723</strong></td><td><strong>92,704</strong></td><td><strong>8,019</strong></td><td><strong>51m 02s</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="recovery-results">
+    <div class="section-head"><div><h2>Post-migration recovery</h2><p>Clean verification window: 2026-08-26 16:40–16:44 UTC (19:40–19:44 EEST).</p></div><span class="pill">Recovered</span></div>
+    <div class="table-wrap" style="margin-top:16px">
+      <table>
+        <thead><tr><th>Metric</th><th>Recovered mean</th><th>Recovered peak</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>Outbound payment RPS</td><td>0.988–1.006 per tenant</td><td>1.048</td><td class="zero">Expected traffic restored</td></tr>
+          <tr><td>Outbound API P99</td><td>99–99.4 ms per tenant</td><td>100 ms</td><td class="zero">Back to baseline</td></tr>
+          <tr><td>New payment failures</td><td class="zero">0</td><td class="zero">0</td><td class="zero">No new failures</td></tr>
+          <tr><td>Combined inbound RPS</td><td>7.25</td><td>7.79</td><td class="zero">Recovered</td></tr>
+          <tr><td>PACS008 → PACS002 P99</td><td>198 ms</td><td>200 ms</td><td class="zero">Near baseline</td></tr>
+          <tr><td>Responses below 200 ms</td><td>99.42%</td><td>99.87%</td><td class="zero">Recovered</td></tr>
+          <tr><td>Kafka lag / errors</td><td class="zero">0 / 0</td><td class="zero">0 / 0</td><td class="zero">Cleared</td></tr>
+          <tr><td>DB-pool pending threads</td><td class="zero">0</td><td class="zero">0</td><td class="zero">Cleared</td></tr>
+          <tr><td>Cloud SQL CPU</td><td>54.81%</td><td>56.96%</td><td>+5.1 pp versus baseline mean</td></tr>
+          <tr><td>Cloud SQL disk reads / writes</td><td>42.9 / 419.8 ops/s</td><td>50.7 / 431.9 ops/s</td><td>Operational; residual disk activity remained</td></tr>
+          <tr><td>Deployment / Argo CD</td><td>3/3 replicas ready</td><td>—</td><td class="zero">Synced · Healthy · Succeeded</td></tr>
         </tbody>
       </table>
     </div>
@@ -340,22 +387,27 @@
     </div>
     <ul class="insights-list">
       <li><strong>Payment requests time out without immediately returning an HTTP status code.</strong> During the migration, the client receives no HTTP status or response body and stops waiting after approximately five seconds. Because the outcome is uncertain, the request should remain <code>UNKNOWN</code> or <code>PENDING</code> until its status is checked using the original payment identifier; any retry must reuse the same idempotency key to prevent duplicates.</li>
+      <li><strong>The overload was not isolated to the tenant being migrated.</strong> The transaction-table lock was tenant-local, but all tenants shared the same Cloud SQL instance and application resources. CPU saturation, disk reads, connection-pool waits and Kafka back-pressure therefore affected unrelated payment flows.</li>
+      <li><strong>Steady generator RPS hid severe customer latency.</strong> Mean request throughput stayed close to 1 RPS per tenant because queued work completed in bursts after locks cleared, while outbound API P99 reached the 60-second histogram ceiling.</li>
+      <li><strong>The original migration was unsafe with concurrent inserts.</strong> V179 was corrected to acquire the transaction-table lock before counting rows. The corrected version completed under active traffic, and all tenant Flyway histories were aligned to the corrected checksum.</li>
+      <li><strong>Kubernetes readiness alone was insufficient protection.</strong> Existing replicas remained ready, but they depended on the same overloaded database. The migration canary also required a DR-only startup allowance long enough for sequential multi-tenant work.</li>
     </ul>
   </section>
 
   <section id="event-timeline">
     <div class="section-head"><div><h2>Drill event timeline</h2><p>Required timestamps for detection, containment, restoration and reconciliation targets.</p></div></div>
     <div class="timeline" style="margin-top:14px">
-      <div class="time">2026-08-26 13:19:45 EEST</div><div>Deployment started with image <code>dr-13-first-scenario-rollback-dee21b6ec</code></div>
-      <div class="time">13:19:48–13:24:01 EEST</div><div>New pod startup exposed a stale DR Kafka bootstrap endpoint; the mapping was corrected to the current three sandbox brokers</div>
-      <div class="time">2026-08-26 13:24:12 EEST</div><div>Flyway V179 started on Terra in pod <code>spgw-app-c5fb6b7-2jjhq</code></div>
-      <div class="time">Pending</div><div>First database-pressure increase</div>
-      <div class="time">Pending</div><div>First payment impact</div>
-      <div class="time">Pending</div><div>Operator detection / recognition</div>
-      <div class="time">Pending</div><div>Overload source stopped and restart guard applied</div>
-      <div class="time">Pending</div><div>Database pressure cleared</div>
-      <div class="time">Pending</div><div>PGW accepted expected traffic again</div>
-      <div class="time">Pending</div><div>Failed-payment reconciliation completed</div>
+      <div class="time">2026-08-26 13:24:12 EEST</div><div>V179 started on Terra; the first SQL-pressure and payment-latency increase followed within the dashboard's two-minute interval</div>
+      <div class="time">13:25:59 EEST</div><div>Terra V179 completed successfully (1m 46s SQL execution)</div>
+      <div class="time">13:56:29–14:00:09 EEST</div><div>Vega V179 executed successfully</div>
+      <div class="time">14:35:20–14:37:55 EEST</div><div>Luna V179 executed successfully</div>
+      <div class="time">14:45:41–14:48:43 EEST</div><div>Juno V179 executed successfully</div>
+      <div class="time">16:41:15–16:56:19 EEST</div><div>Corrected concurrency-safe V179 executed successfully on Nova under active payment traffic</div>
+      <div class="time">16:56:27–17:14:54 EEST</div><div>Mars V179 executed successfully; this was the longest tenant execution at 18m 22s</div>
+      <div class="time">17:16:01–17:23:21 EEST</div><div>Orion V179 executed successfully; all seven tenants were now at version 179</div>
+      <div class="time">~17:24–17:30 EEST</div><div>Corrected image rolled out to 3/3 replicas; Flyway checksums aligned and Argo CD reached Synced / Healthy / Succeeded</div>
+      <div class="time">19:40–19:44 EEST</div><div>Recovery sample: ~1 RPS and ~99 ms API P99 on every tenant, zero new failures, Kafka lag or DB-pool waits</div>
+      <div class="time">Not measured independently</div><div>Formal operator detection and containment stopwatch targets cannot be claimed from this run because remediation was interactive</div>
     </div>
   </section>
 
@@ -368,11 +420,11 @@
       <div class="card"><div class="label">Reconciliation / RPO</div><div class="value">30–60 min / RPO 0</div></div>
     </div>
     <ul class="checklist" style="margin-top:18px">
-      <li>Correlate release, pod, Flyway version, tenant and database session.</li>
-      <li>Identify blast radius across migrating and unrelated tenants.</li>
-      <li>Record Flyway ordering, checksum, retry and restart behaviour.</li>
+      <li class="done">Correlate release, pod, Flyway version, tenant and database session.</li>
+      <li class="done">Identify blast radius across migrating and unrelated tenants.</li>
+      <li class="done">Record Flyway ordering, checksum, retry and restart behaviour.</li>
       <li>Prove the overload can be stopped with a restart guard.</li>
-      <li>Verify affected and unaffected payment flows after containment.</li>
+      <li class="done">Verify affected and unaffected payment flows after containment.</li>
       <li>Account for every failed or uncertain payment.</li>
     </ul>
   </section>
@@ -380,7 +432,7 @@
   <footer>
     Sources: <a href="https://inventi.atlassian.net/wiki/spaces/~557058f60d7b9eae994b5989a4c7edf5a65e19/pages/4016570373/DR-13+PGW+DB+Migration+Overload">DR-13 PGW DB Migration Overload</a> ·
     <a href="https://inventi.atlassian.net/wiki/spaces/~557058f60d7b9eae994b5989a4c7edf5a65e19/pages/4015816710/PGW+DB+Migration+Overload+Recovery">PGW DB Migration Overload Recovery</a> ·
-    Baseline source: DR-13 Grafana dashboard, 2026-08-26 09:43–09:47 UTC.
+    Baseline source: DR-13 Grafana dashboard, 2026-08-26 09:43–09:47 UTC · Migration source: 2026-08-26 10:24–14:24 UTC · Recovery source: 2026-08-26 16:40–16:44 UTC. Prometheus counter increases are rounded to whole attempts.
   </footer>
     </div>
   </div>
