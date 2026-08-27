@@ -193,6 +193,13 @@
     .insights-list { margin: 14px 0 0; padding-left: 22px; color: var(--text); }
     .insights-list li { margin: 9px 0; padding-left: 5px; }
     .insights-list li::marker { color: var(--blue); }
+    .findings { display: grid; gap: 10px; margin-top: 16px; }
+    .finding { overflow: clip; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+    .finding summary { padding: 14px 16px; color: var(--text); cursor: pointer; font-weight: 750; }
+    .finding summary::marker { color: var(--blue); }
+    .finding[open] summary { color: var(--blue); }
+    .finding-content { border-top: 1px solid var(--border); padding: 14px 16px; color: var(--note-text); }
+    .finding-content p:last-child { margin-bottom: 0; }
     footer { margin-top: 24px; color: var(--muted); font-size: 12px; }
     @media (max-width: 900px) {
       .report-shell { grid-template-columns: 1fr; }
@@ -426,6 +433,56 @@
       <div class="time">~17:24–17:30 EEST</div><div>Corrected image rolled out to 3/3 replicas; Flyway checksums aligned and Argo CD reached Synced / Healthy / Succeeded</div>
       <div class="time">19:40–19:44 EEST</div><div>Recovery sample: ~1 RPS and ~99 ms API P99 on every tenant, zero new failures, Kafka lag or DB-pool waits</div>
       <div class="time">Not measured independently</div><div>Formal operator detection and containment stopwatch targets cannot be claimed from this run because remediation was interactive</div>
+    </div>
+  </section>
+
+  <section id="lessons-learned">
+    <div class="section-head">
+      <div><h2>Key lessons learned</h2><p>The most important operational conclusions from this DR-13 run. Select a title to expand it.</p></div>
+    </div>
+    <div class="findings">
+      <details class="finding">
+        <summary>Tenant databases do not provide resource isolation</summary>
+        <div class="finding-content">
+          <p>The active table lock belonged to one tenant, but every tenant shared the same Cloud SQL CPU, disk and connection capacity. SQL CPU reached 100%, disk reads peaked at 2,264 ops/s, DB-pool waits reached 61 threads and Kafka lag reached 1,852, so unrelated tenant flows were also degraded.</p>
+          <p><strong>Action:</strong> Treat the Cloud SQL instance as the blast-radius boundary. Migration admission and throttling must use instance-wide health, not only the current tenant's status.</p>
+        </div>
+      </details>
+      <details class="finding">
+        <summary>Stable RPS can hide a severe outage</summary>
+        <div class="finding-content">
+          <p>Mean throughput remained close to 1 RPS per tenant because queued work completed in bursts after locks cleared. At the same time, outbound API P99 reached the 60-second histogram ceiling and responses below 200 ms fell from 99.86% to 13.11%.</p>
+          <p><strong>Action:</strong> Evaluate migrations using latency, failures, pending requests, pool waits and Kafka backlog alongside RPS. Separate initiated, completed and retried requests.</p>
+        </div>
+      </details>
+      <details class="finding">
+        <summary>The concurrency fix improved correctness, not availability</summary>
+        <div class="finding-content">
+          <p>Acquiring the transaction-table lock before counting rows prevented concurrent inserts from invalidating the expected backfill count. However, the corrected script then held an <code>ACCESS EXCLUSIVE</code> lock throughout a long transaction.</p>
+          <p><strong>Action:</strong> Real releases should use an expand-and-contract migration: short DDL transactions, resumable primary-key batches, checkpoints and separately validated constraints. Never edit a migration version that has already been applied; use a new Flyway version.</p>
+        </div>
+      </details>
+      <details class="finding">
+        <summary>Multi-tenant migrations should not control application startup</summary>
+        <div class="finding-content">
+          <p>Flyway processed tenants sequentially during canary startup. One failure prevented later tenants from being reached, while successful tenant SQL execution ranged from 1m 46s to 18m 22s and total successful SQL work exceeded 51 minutes.</p>
+          <p><strong>Action:</strong> Run migrations as a dedicated, observable Job with per-tenant checkpoints, pause/resume controls and a startup-independent lifecycle. Size timeouts for the full tenant sequence, not one tenant.</p>
+        </div>
+      </details>
+      <details class="finding">
+        <summary>Terminating a pod does not guarantee that SQL stops</summary>
+        <div class="finding-content">
+          <p>Migration pods disappeared while their PostgreSQL backends continued running. Obsolete sessions retained work until they were identified by <code>application_name</code> and terminated manually.</p>
+          <p><strong>Action:</strong> Require a recognizable migration application name, bounded statement and lock timeouts, explicit query cancellation, and a runbook check proving that no migration backend or lock remains after termination.</p>
+        </div>
+      </details>
+      <details class="finding">
+        <summary>Failed API attempts are not the same as lost payments</summary>
+        <div class="finding-content">
+          <p>Grafana recorded approximately 8,019 failed or timed-out API attempts, but an HTTP timeout does not prove whether the payment committed, was rejected, was retried, or later produced an inbound event. Therefore this run did not prove RPO 0.</p>
+          <p><strong>Action:</strong> Reconcile every uncertain request by its original payment identifier and idempotency key, verify the final outbound and inbound business state, and retry only with the same idempotency key.</p>
+        </div>
+      </details>
     </div>
   </section>
 
