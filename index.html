@@ -156,6 +156,11 @@
     .value { margin-top: 4px; font-size: 18px; font-weight: 720; }
     .value.good { color: var(--green); }
     .value.pending { color: var(--yellow); }
+    .value.failed { color: var(--red); }
+    .status-good { color: var(--green); font-weight: 700; }
+    .status-warn { color: var(--yellow); font-weight: 700; }
+    .status-failed { color: var(--red); font-weight: 700; }
+    [hidden] { display: none !important; }
     .pill {
       display: inline-block;
       border: 1px solid color-mix(in srgb, var(--green) 55%, var(--border));
@@ -248,14 +253,142 @@
   <div class="report-shell">
     <aside class="run-tabs" role="tablist" aria-label="DR test runs">
       <p class="run-tabs-title">Test runs</p>
-      <button class="run-tab" id="tab-dr13-heavy-rerun" type="button" role="tab" aria-selected="true" aria-controls="panel-dr13-heavy-rerun" aria-label="dr-13-heavy-backfill-fix, migration V179, 2026-08-26 13:24 EEST">
+      <button class="run-tab" id="tab-dr13-preflight-20260827" type="button" role="tab" aria-selected="true" aria-controls="panel-dr13-preflight-20260827" aria-label="dr-13-heavy-backfill-fix, current V179, next migration pending, 2026-08-27 12:39 EEST">
+        <span class="run-tab-branch">dr-13-heavy-backfill-fix</span>
+        <span class="run-tab-version">Current V179 · next pending</span>
+        <span class="run-tab-time">2026-08-27 12:39 EEST</span>
+      </button>
+      <button class="run-tab" id="tab-dr13-heavy-rerun" type="button" role="tab" aria-selected="false" aria-controls="panel-dr13-heavy-rerun" aria-label="dr-13-heavy-backfill-fix, migration V179, 2026-08-26 13:24 EEST" tabindex="-1">
         <span class="run-tab-branch">dr-13-heavy-backfill-fix</span>
         <span class="run-tab-version">Migration V179</span>
         <span class="run-tab-time">2026-08-26 13:24 EEST</span>
       </button>
     </aside>
 
-    <div class="report-panel" id="panel-dr13-heavy-rerun" role="tabpanel" aria-labelledby="tab-dr13-heavy-rerun">
+    <div class="report-panel" id="panel-dr13-preflight-20260827" role="tabpanel" aria-labelledby="tab-dr13-preflight-20260827">
+  <div class="status-row" aria-label="Test status">
+    <div class="card"><div class="label">Environment</div><div class="value">DR only</div></div>
+    <div class="card"><div class="label">Preflight snapshot</div><div class="value good">Captured</div></div>
+    <div class="card"><div class="label">Load baseline</div><div class="value failed">Blocked: 0 RPS</div></div>
+    <div class="card"><div class="label">Migration / recovery</div><div class="value pending">Not started</div></div>
+  </div>
+
+  <section id="preflight-context-20260827">
+    <div class="section-head">
+      <div><h2>Test context</h2><p>Preflight evidence for the next DR-13 run. No new migration has been started.</p></div>
+      <span class="pill">Preflight</span>
+    </div>
+    <div class="meta-grid" style="margin-top:16px">
+      <div class="card"><div class="label">Environment</div><div class="value">PGW Dev Sandbox</div><div class="label">Disposable DR environment · ID r2608020726</div></div>
+      <div class="card"><div class="label">Next run branch</div><div class="value">dr-13-heavy-backfill-fix</div><div class="label">Not deployed · next migration version pending</div></div>
+      <div class="card"><div class="label">Snapshot window</div><div class="value">2026-08-27 12:39:21–12:44:21 EEST</div></div>
+    </div>
+    <p class="note"><strong>Important:</strong> this is a no-traffic preflight snapshot, not the accepted baseline for a drill. The seven expected outbound routes all measured 0 RPS. Restart the generator and replace the payment measurements with a clean, fixed window before starting the migration.</p>
+  </section>
+
+  <section id="preflight-readiness-20260827">
+    <div class="section-head"><div><h2>Preflight readiness</h2><p>Checks required before the migration stopwatch starts.</p></div></div>
+    <div class="table-wrap" style="margin-top:16px">
+      <table>
+        <thead><tr><th>Check</th><th>Status</th><th>Observed state</th><th>Required action</th></tr></thead>
+        <tbody>
+          <tr><td>Flyway history</td><td class="status-good">PASS</td><td>All seven tenants at successful V179</td><td>Use V180+ for any new immutable migration</td></tr>
+          <tr><td>Argo CD health</td><td class="status-good">PASS</td><td><code>pgw-dev-root</code> and <code>pgw-dev-sandbox</code>: Synced · Healthy · Succeeded at <code>9e5cc2faa</code></td><td>Recheck immediately before start</td></tr>
+          <tr><td>SPGW deployment</td><td class="status-good">PASS</td><td>Revision 201; 3/3 ready and available; image <code>dr-13-first-scenario-concurrency-fix-ed1547784-r2</code></td><td>Record the new canary revision when deployed</td></tr>
+          <tr><td>Traffic generator</td><td class="status-failed">FAIL</td><td>0 outbound RPS for Terra, Vega, Luna, Juno, Nova, Mars and Orion</td><td>Start all seven 1 RPS routes, then capture a clean load baseline</td></tr>
+          <tr><td>Tenant SQL access</td><td class="status-good">PASS</td><td>Read-only Flyway query succeeded against every tenant using its configured application credentials</td><td>Keep credentials out of the report and command output</td></tr>
+          <tr><td>Administrative SQL access</td><td class="status-failed">FAIL</td><td>Saved <code>postgres</code> credential was rejected by Cloud SQL</td><td>Repair and verify admin access needed to inspect/cancel migration sessions</td></tr>
+          <tr><td>Known-good deployment target</td><td class="status-good">VERIFIED</td><td><code>master-a4cf0fc5d</code>, digest <code>sha256:598c3bb4…5880d88</code>; deployment source commit <code>c9d66eb05</code></td><td>Pin this explicit image in the containment command; it is not retained in current rollout history</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="flyway-state-20260827">
+    <div class="section-head"><div><h2>Flyway state by tenant</h2><p>Latest successful schema-history entry obtained through tenant-scoped SQL access.</p></div></div>
+    <div class="table-wrap" style="margin-top:16px">
+      <table>
+        <thead><tr><th>Tenant</th><th>Version</th><th>Description</th><th>Status</th><th>Recorded SQL time</th></tr></thead>
+        <tbody>
+          <tr><td>Terra</td><td>179</td><td>dr 13 rerun heavy transaction backfill</td><td class="status-good">Successful</td><td>1m 46s</td></tr>
+          <tr><td>Vega</td><td>179</td><td>dr 13 rerun heavy transaction backfill</td><td class="status-good">Successful</td><td>3m 40s</td></tr>
+          <tr><td>Luna</td><td>179</td><td>dr 13 rerun heavy transaction backfill</td><td class="status-good">Successful</td><td>2m 36s</td></tr>
+          <tr><td>Juno</td><td>179</td><td>dr 13 rerun heavy transaction backfill</td><td class="status-good">Successful</td><td>3m 03s</td></tr>
+          <tr><td>Nova</td><td>179</td><td>dr 13 rerun heavy transaction backfill</td><td class="status-good">Successful</td><td>14m 59s</td></tr>
+          <tr><td>Mars</td><td>179</td><td>dr 13 rerun heavy transaction backfill</td><td class="status-good">Successful</td><td>18m 22s</td></tr>
+          <tr><td>Orion</td><td>179</td><td>dr 13 rerun heavy transaction backfill</td><td class="status-good">Successful</td><td>7m 16s</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="baseline-payments-20260827">
+    <div class="section-head"><div><h2>Preflight snapshot — payment creation</h2><p>Five-minute Prometheus range. These values must be replaced after the generator is running.</p></div><span class="status-failed">Not an accepted baseline</span></div>
+    <div class="table-wrap" style="margin-top:16px">
+      <table>
+        <thead><tr><th>Tenant</th><th>Outbound RPS mean</th><th>Peak</th><th>Last</th><th>API P99</th><th>Failure rate</th></tr></thead>
+        <tbody>
+          <tr><td>Terra</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A at zero traffic</td></tr>
+          <tr><td>Vega</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A at zero traffic</td></tr>
+          <tr><td>Luna</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A at zero traffic</td></tr>
+          <tr><td>Juno</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A at zero traffic</td></tr>
+          <tr><td>Nova</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A at zero traffic</td></tr>
+          <tr><td>Mars</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A at zero traffic</td></tr>
+          <tr><td>Orion</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A at zero traffic</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="baseline-platform-20260827">
+    <div class="section-head"><div><h2>Preflight snapshot — platform and SQL</h2><p>Mean, peak and final observation over the same five-minute no-traffic window.</p></div></div>
+    <div class="table-wrap" style="margin-top:16px">
+      <table>
+        <thead><tr><th>Metric</th><th>Mean</th><th>Peak</th><th>Last</th></tr></thead>
+        <tbody>
+          <tr><td>Combined inbound payment RPS</td><td>0</td><td>0</td><td>0</td></tr>
+          <tr><td>PACS008 → PACS002 P99</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
+          <tr><td>Cloud SQL CPU</td><td>19.52%</td><td>21.61%</td><td>18.30%</td></tr>
+          <tr><td>Cloud SQL disk utilization</td><td>49.62%</td><td>49.63%</td><td>49.61%</td></tr>
+          <tr><td>Cloud SQL disk reads</td><td>0.07 ops/s</td><td>0.30 ops/s</td><td>0 ops/s</td></tr>
+          <tr><td>Cloud SQL disk writes</td><td>6.89 ops/s</td><td>8.50 ops/s</td><td>6.15 ops/s</td></tr>
+          <tr><td>Kafka listener errors</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td></tr>
+          <tr><td>DB-pool pending threads</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td></tr>
+          <tr><td>Maximum Kafka consumer lag</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Disk utilization remains approximately 49.6% after the previous heavy-backfill run. This capacity state should be treated as the starting condition for the next drill.</p>
+  </section>
+
+  <section id="pending-results-20260827">
+    <div class="section-head"><div><h2>During migration and recovery</h2><p>This section will be populated from the precise migration timeline after the preflight blockers are cleared and the next migration is started.</p></div><span class="value pending">Pending</span></div>
+    <ul class="checklist" style="margin-top:18px">
+      <li>Capture the accepted under-load baseline.</li>
+      <li>Record each tenant's Flyway start and completion time.</li>
+      <li>Correlate SQL CPU, disk, locks, payment latency and failures.</li>
+      <li>Time detection, containment and service restoration.</li>
+      <li>Reconcile every failed or uncertain payment to prove RPO 0.</li>
+    </ul>
+  </section>
+
+  <section id="preflight-timeline-20260827">
+    <div class="section-head"><div><h2>Run event timeline</h2><p>Preflight timestamps; the migration stopwatch has not started.</p></div></div>
+    <div class="timeline" style="margin-top:14px">
+      <div class="time">2026-08-27 12:39:21–12:44:21 EEST</div><div>No-traffic Prometheus and Cloud SQL snapshot captured</div>
+      <div class="time">12:40 EEST</div><div>Argo CD verified Synced / Healthy / Succeeded; SPGW revision 201 had 3/3 ready replicas</div>
+      <div class="time">12:46 EEST</div><div>Tenant-scoped SQL access verified; all seven Flyway histories were successful at V179</div>
+      <div class="time">12:51 EEST</div><div>Known-good pre-DR image <code>master-a4cf0fc5d</code> verified in Artifact Registry</div>
+      <div class="time">Pending</div><div>Restart traffic generator and repair administrative SQL access before starting the next migration</div>
+    </div>
+  </section>
+
+  <footer>
+    Sources: live Argo CD and Kubernetes state, tenant Flyway history, Prometheus, Cloud Monitoring and Artifact Registry. Snapshot captured 2026-08-27; secrets were not stored in this report.
+  </footer>
+    </div>
+
+    <div class="report-panel" id="panel-dr13-heavy-rerun" role="tabpanel" aria-labelledby="tab-dr13-heavy-rerun" hidden>
   <div class="status-row" aria-label="Test status">
     <div class="card"><div class="label">Environment</div><div class="value">DR only</div></div>
     <div class="card"><div class="label">Baseline</div><div class="value good">Captured</div></div>
@@ -519,6 +652,31 @@
       const nextTheme = root.dataset.theme === 'light' ? 'dark' : 'light';
       applyTheme(nextTheme);
       try { localStorage.setItem('dr13-report-theme', nextTheme); } catch (_) {}
+    });
+
+    const runTabs = [...document.querySelectorAll('.run-tab[role="tab"]')];
+    const runPanels = [...document.querySelectorAll('.report-panel[role="tabpanel"]')];
+    const selectRun = (tab) => {
+      runTabs.forEach((candidate) => {
+        const selected = candidate === tab;
+        candidate.setAttribute('aria-selected', String(selected));
+        candidate.tabIndex = selected ? 0 : -1;
+      });
+      runPanels.forEach((panel) => {
+        panel.hidden = panel.id !== tab.getAttribute('aria-controls');
+      });
+    };
+
+    runTabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectRun(tab));
+      tab.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        const offset = event.key === 'ArrowDown' ? 1 : -1;
+        const target = runTabs[(index + offset + runTabs.length) % runTabs.length];
+        selectRun(target);
+        target.focus();
+      });
     });
   })();
 </script>
