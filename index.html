@@ -269,7 +269,7 @@
   <div class="status-row" aria-label="Test status">
     <div class="card"><div class="label">Environment</div><div class="value">DR only</div></div>
     <div class="card"><div class="label">Preflight snapshot</div><div class="value good">Captured</div></div>
-    <div class="card"><div class="label">Load baseline</div><div class="value failed">Blocked: 0 RPS</div></div>
+    <div class="card"><div class="label">Load baseline</div><div class="value good">Captured</div></div>
     <div class="card"><div class="label">Migration / recovery</div><div class="value pending">Not started</div></div>
   </div>
 
@@ -281,9 +281,9 @@
     <div class="meta-grid" style="margin-top:16px">
       <div class="card"><div class="label">Environment</div><div class="value">PGW Dev Sandbox</div><div class="label">Disposable DR environment · ID r2608020726</div></div>
       <div class="card"><div class="label">Next run branch</div><div class="value">dr-13-heavy-backfill-fix</div><div class="label">Not deployed · next migration version pending</div></div>
-      <div class="card"><div class="label">Snapshot window</div><div class="value">2026-08-27 12:39:21–12:44:21 EEST</div></div>
+      <div class="card"><div class="label">Accepted baseline window</div><div class="value">2026-08-27 13:02:30–13:07:30 EEST</div></div>
     </div>
-    <p class="note"><strong>Important:</strong> this is a no-traffic preflight snapshot, not the accepted baseline for a drill. The seven expected outbound routes all measured 0 RPS. Restart the generator and replace the payment measurements with a clean, fixed window before starting the migration.</p>
+    <p class="note"><strong>Traffic baseline:</strong> seven full-flow routes form a ring—Terra → Vega → Luna → Juno → Nova → Mars → Orion → Terra—at 1 outbound request/second per route. Invalid checksum digits in the Orion, Terra and Juno debtor IBAN fixtures were corrected before this clean window; every route then completed without new failures.</p>
   </section>
 
   <section id="preflight-readiness-20260827">
@@ -295,7 +295,7 @@
           <tr><td>Flyway history</td><td class="status-good">PASS</td><td>All seven tenants at successful V179</td><td>Use V180+ for any new immutable migration</td></tr>
           <tr><td>Argo CD health</td><td class="status-good">PASS</td><td><code>pgw-dev-root</code> and <code>pgw-dev-sandbox</code>: Synced · Healthy · Succeeded at <code>9e5cc2faa</code></td><td>Recheck immediately before start</td></tr>
           <tr><td>SPGW deployment</td><td class="status-good">PASS</td><td>Revision 201; 3/3 ready and available; image <code>dr-13-first-scenario-concurrency-fix-ed1547784-r2</code></td><td>Record the new canary revision when deployed</td></tr>
-          <tr><td>Traffic generator</td><td class="status-failed">FAIL</td><td>0 outbound RPS for Terra, Vega, Luna, Juno, Nova, Mars and Orion</td><td>Start all seven 1 RPS routes, then capture a clean load baseline</td></tr>
+          <tr><td>Traffic generator</td><td class="status-good">PASS</td><td>Seven tenant routes active at approximately 1 RPS each; 0 new failures in the accepted baseline</td><td>Keep routes running and recheck immediately before migration start</td></tr>
           <tr><td>Tenant SQL access</td><td class="status-good">PASS</td><td>Read-only Flyway query succeeded against every tenant using its configured application credentials</td><td>Keep credentials out of the report and command output</td></tr>
           <tr><td>Administrative SQL access</td><td class="status-failed">FAIL</td><td>Saved <code>postgres</code> credential was rejected by Cloud SQL</td><td>Repair and verify admin access needed to inspect/cancel migration sessions</td></tr>
           <tr><td>Known-good deployment target</td><td class="status-good">VERIFIED</td><td><code>master-a4cf0fc5d</code>, digest <code>sha256:598c3bb4…5880d88</code>; deployment source commit <code>c9d66eb05</code></td><td>Pin this explicit image in the containment command; it is not retained in current rollout history</td></tr>
@@ -323,48 +323,49 @@
   </section>
 
   <section id="baseline-payments-20260827">
-    <div class="section-head"><div><h2>Preflight snapshot — payment creation</h2><p>Five-minute Prometheus range. These values must be replaced after the generator is running.</p></div><span class="status-failed">Not an accepted baseline</span></div>
+    <div class="section-head"><div><h2>Baseline — payment creation</h2><p>Clean five-minute Prometheus range after the synthetic IBAN fixture repair.</p></div><span class="status-good">Accepted baseline</span></div>
     <div class="table-wrap" style="margin-top:16px">
       <table>
-        <thead><tr><th>Tenant</th><th>Outbound RPS mean</th><th>Peak</th><th>Last</th><th>API P99</th><th>Failure rate</th></tr></thead>
+        <thead><tr><th>Tenant</th><th>Outbound RPS mean</th><th>Peak</th><th>Last</th><th>API P99 mean</th><th>API P99 peak</th><th>Attempts</th><th>New failures</th></tr></thead>
         <tbody>
-          <tr><td>Terra</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A at zero traffic</td></tr>
-          <tr><td>Vega</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A at zero traffic</td></tr>
-          <tr><td>Luna</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A at zero traffic</td></tr>
-          <tr><td>Juno</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A at zero traffic</td></tr>
-          <tr><td>Nova</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A at zero traffic</td></tr>
-          <tr><td>Mars</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A at zero traffic</td></tr>
-          <tr><td>Orion</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>N/A at zero traffic</td></tr>
+          <tr><td>Terra</td><td>1.048</td><td>1.171</td><td>1.019</td><td>114 ms</td><td>414 ms</td><td>~302</td><td class="zero">0</td></tr>
+          <tr><td>Vega</td><td>1.046</td><td>1.181</td><td>1.010</td><td>205 ms</td><td>496 ms</td><td>~301</td><td class="zero">0</td></tr>
+          <tr><td>Luna</td><td>1.048</td><td>1.190</td><td>1.000</td><td>186 ms</td><td>496 ms</td><td>~300</td><td class="zero">0</td></tr>
+          <tr><td>Juno</td><td>1.047</td><td>1.171</td><td>1.010</td><td>194 ms</td><td>461 ms</td><td>~301</td><td class="zero">0</td></tr>
+          <tr><td>Nova</td><td>1.048</td><td>1.190</td><td>0.981</td><td>228 ms</td><td>463 ms</td><td>~298</td><td class="zero">0</td></tr>
+          <tr><td>Mars</td><td>1.045</td><td>1.181</td><td>1.000</td><td>255 ms</td><td>465 ms</td><td>~301</td><td class="zero">0</td></tr>
+          <tr><td>Orion</td><td>1.048</td><td>1.190</td><td>1.010</td><td>386 ms</td><td>467 ms</td><td>~299</td><td class="zero">0</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
   <section id="baseline-platform-20260827">
-    <div class="section-head"><div><h2>Preflight snapshot — platform and SQL</h2><p>Mean, peak and final observation over the same five-minute no-traffic window.</p></div></div>
+    <div class="section-head"><div><h2>Baseline — platform and SQL</h2><p>Mean, peak and final observation over the same accepted five-minute traffic window.</p></div></div>
     <div class="table-wrap" style="margin-top:16px">
       <table>
         <thead><tr><th>Metric</th><th>Mean</th><th>Peak</th><th>Last</th></tr></thead>
         <tbody>
-          <tr><td>Combined inbound payment RPS</td><td>0</td><td>0</td><td>0</td></tr>
-          <tr><td>PACS008 → PACS002 P99</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
-          <tr><td>Cloud SQL CPU</td><td>19.52%</td><td>21.61%</td><td>18.30%</td></tr>
-          <tr><td>Cloud SQL disk utilization</td><td>49.62%</td><td>49.63%</td><td>49.61%</td></tr>
-          <tr><td>Cloud SQL disk reads</td><td>0.07 ops/s</td><td>0.30 ops/s</td><td>0 ops/s</td></tr>
-          <tr><td>Cloud SQL disk writes</td><td>6.89 ops/s</td><td>8.50 ops/s</td><td>6.15 ops/s</td></tr>
+          <tr><td>Combined inbound payment RPS</td><td>6.835</td><td>7.610</td><td>6.838</td></tr>
+          <tr><td>PACS008 → PACS002 P99</td><td>354 ms</td><td>483 ms</td><td>483 ms</td></tr>
+          <tr><td>Responses below 200 ms</td><td>91.15%</td><td>94.32%</td><td>89.67%</td></tr>
+          <tr><td>Cloud SQL CPU</td><td>54.93%</td><td>59.27%</td><td>59.27%</td></tr>
+          <tr><td>Cloud SQL disk utilization</td><td>49.57%</td><td>49.66%</td><td>49.66%</td></tr>
+          <tr><td>Cloud SQL disk reads</td><td>102.83 ops/s</td><td>199.53 ops/s</td><td>199.53 ops/s</td></tr>
+          <tr><td>Cloud SQL disk writes</td><td>420.49 ops/s</td><td>483.88 ops/s</td><td>483.88 ops/s</td></tr>
           <tr><td>Kafka listener errors</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td></tr>
           <tr><td>DB-pool pending threads</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td></tr>
-          <tr><td>Maximum Kafka consumer lag</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
+          <tr><td>Maximum Kafka consumer lag</td><td class="zero">0</td><td class="zero">0</td><td class="zero">0</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="note">Disk utilization remains approximately 49.6% after the previous heavy-backfill run. This capacity state should be treated as the starting condition for the next drill.</p>
+    <p class="note">With the seven-route baseline active, Cloud SQL CPU averaged 54.93% and disk utilization remained approximately 49.6%. Migration impact must be evaluated as a delta from these under-load values.</p>
   </section>
 
   <section id="pending-results-20260827">
     <div class="section-head"><div><h2>During migration and recovery</h2><p>This section will be populated from the precise migration timeline after the preflight blockers are cleared and the next migration is started.</p></div><span class="value pending">Pending</span></div>
     <ul class="checklist" style="margin-top:18px">
-      <li>Capture the accepted under-load baseline.</li>
+      <li class="done">Capture the accepted under-load baseline.</li>
       <li>Record each tenant's Flyway start and completion time.</li>
       <li>Correlate SQL CPU, disk, locks, payment latency and failures.</li>
       <li>Time detection, containment and service restoration.</li>
@@ -379,7 +380,12 @@
       <div class="time">12:40 EEST</div><div>Argo CD verified Synced / Healthy / Succeeded; SPGW revision 201 had 3/3 ready replicas</div>
       <div class="time">12:46 EEST</div><div>Tenant-scoped SQL access verified; all seven Flyway histories were successful at V179</div>
       <div class="time">12:51 EEST</div><div>Known-good pre-DR image <code>master-a4cf0fc5d</code> verified in Artifact Registry</div>
-      <div class="time">Pending</div><div>Restart traffic generator and repair administrative SQL access before starting the next migration</div>
+      <div class="time">2026-08-27 12:57 EEST</div><div>Orion, Terra and Juno payment routes confirmed failing with HTTP 400 <code>INVALID_PAYMENT_INITIATOR_IBAN</code>; no migration was running</div>
+      <div class="time">13:00:03 EEST</div><div>Correct synthetic IBAN checksum digits committed in deployment revision <code>f5d2fa1</code></div>
+      <div class="time">13:00:51–13:00:54 EEST</div><div>DR mocks synchronized successfully in Argo CD</div>
+      <div class="time">13:01:27 EEST</div><div>Payment Lab backend restarted to re-import corrected fixtures; the same seven 1-RPS routes were recreated automatically</div>
+      <div class="time">13:02:30–13:07:30 EEST</div><div>Accepted baseline captured: approximately 300 successful attempts per tenant route and 0 new failures</div>
+      <div class="time">Pending</div><div>Repair administrative SQL access before starting the next migration</div>
     </div>
   </section>
 
